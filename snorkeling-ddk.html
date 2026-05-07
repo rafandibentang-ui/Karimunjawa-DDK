@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SimSnorkel Karimunjawa — Daya Dukung Wisata Snorkeling</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --c-deep:#020E1F;
+  --c-navy:#041832;
+  --c-ocean:#063860;
+  --c-blue:#0B6AA0;
+  --c-cyan:#17B0C8;
+  --c-aqua:#4DD9C0;
+  --c-foam:#A8F0E4;
+  --c-coral:#FF6B47;
+  --c-coral-lt:#FF9B7A;
+  --c-amber:#F5A623;
+  --c-sand:#FFF8F0;
+  --c-white:#FFFFFF;
+  --c-ok:#1DBF8A;
+  --c-warn:#E8A020;
+  --c-danger:#E84040;
+  --text-on-dark:rgba(255,255,255,0.88);
+  --text-muted:rgba(168,240,228,0.5);
+  --border-dark:rgba(77,217,192,0.12);
+  --border-card:rgba(11,106,160,0.14);
+  --card-bg:#FFFFFF;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--c-deep);color:var(--c-white);min-height:100vh;overflow-x:hidden}
+
+/* ── animated ocean bg ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 100% 70% at 50% -10%,rgba(11,106,160,0.4) 0%,transparent 65%),
+    radial-gradient(ellipse 60% 40% at 90% 80%,rgba(23,176,200,0.15) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 60% at 5% 60%,rgba(4,24,50,0.6) 0%,transparent 60%),
+    linear-gradient(180deg,#020E1F 0%,#041832 40%,#063860 100%);
+  z-index:0;pointer-events:none;
+}
+
+/* Ripple circles */
+@keyframes ripple{0%{transform:scale(1);opacity:.08}100%{transform:scale(3);opacity:0}}
+.ripple-bg{position:fixed;z-index:0;pointer-events:none;inset:0;overflow:hidden}
+.ripple-bg span{position:absolute;border-radius:50%;border:1px solid rgba(77,217,192,0.3);animation:ripple 6s ease-out infinite}
+.ripple-bg span:nth-child(1){width:300px;height:300px;left:10%;top:20%;animation-delay:0s}
+.ripple-bg span:nth-child(2){width:500px;height:500px;left:60%;top:50%;animation-delay:2s}
+.ripple-bg span:nth-child(3){width:200px;height:200px;left:40%;top:10%;animation-delay:4s}
+
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+
+/* ══ SIDEBAR ══ */
+.sidebar{
+  background:rgba(2,14,31,0.75);
+  backdrop-filter:blur(24px);
+  border-right:1px solid var(--border-dark);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+
+.brand{padding:1.75rem 1.5rem 1.5rem;border-bottom:1px solid var(--border-dark)}
+.brand-logo{
+  width:48px;height:48px;
+  background:linear-gradient(135deg,var(--c-cyan),var(--c-aqua));
+  border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:.875rem;
+}
+.brand h1{font-size:16px;font-weight:800;color:var(--c-white);letter-spacing:-.01em;line-height:1.2}
+.brand-sub{font-size:11px;color:var(--text-muted);margin-top:4px;letter-spacing:.03em}
+
+.nav-group{padding:1.25rem 1rem .5rem}
+.nav-group-label{font-size:10px;font-weight:700;letter-spacing:.12em;color:rgba(77,217,192,0.35);text-transform:uppercase;padding:0 .5rem;margin-bottom:.5rem}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;
+  width:100%;padding:.6rem .875rem;
+  border:none;background:transparent;
+  color:rgba(255,255,255,0.5);font-family:'Outfit',sans-serif;font-size:13px;
+  border-radius:10px;cursor:pointer;transition:all .2s;text-align:left;
+  margin-bottom:2px;
+}
+.nav-btn:hover{background:rgba(77,217,192,0.08);color:var(--c-foam)}
+.nav-btn.active{background:rgba(77,217,192,0.14);color:var(--c-aqua);font-weight:500}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+
+/* Params */
+.params-section{padding:1.25rem 1rem;border-top:1px solid var(--border-dark);margin-top:auto}
+.params-title{font-size:10px;font-weight:700;letter-spacing:.1em;color:rgba(77,217,192,0.35);text-transform:uppercase;margin-bottom:1rem}
+
+.param-item{margin-bottom:1rem}
+.param-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem}
+.param-name{font-size:12px;color:rgba(255,255,255,0.55)}
+.param-chip{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;
+  color:var(--c-aqua);background:rgba(77,217,192,0.1);
+  padding:1px 8px;border-radius:20px;border:1px solid rgba(77,217,192,0.2);
+}
+input[type=range]{
+  width:100%;height:3px;border-radius:2px;
+  background:rgba(77,217,192,0.15);outline:none;appearance:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--c-aqua);border:2px solid var(--c-deep);
+  transition:transform .15s, box-shadow .15s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3);box-shadow:0 0 0 4px rgba(77,217,192,0.2)}
+
+.param-hint{font-size:10px;color:rgba(168,240,228,0.3);margin-top:3px}
+
+/* Condition toggles */
+.cond-row{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap}
+.cond-btn{
+  font-size:11px;font-weight:500;padding:4px 10px;
+  border-radius:20px;border:1px solid rgba(77,217,192,0.2);
+  background:transparent;color:rgba(255,255,255,0.4);
+  cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;
+}
+.cond-btn.on{background:rgba(77,217,192,0.15);color:var(--c-aqua);border-color:rgba(77,217,192,0.4)}
+
+.sidebar-foot{padding:.875rem 1.5rem;border-top:1px solid var(--border-dark);font-size:10px;color:rgba(255,255,255,0.18);line-height:1.7}
+
+/* ══ MAIN ══ */
+.main{padding:2rem 1.75rem 3rem;overflow-y:auto}
+
+.page-head{margin-bottom:1.75rem;display:flex;justify-content:space-between;align-items:flex-start}
+.page-head-text h2{font-size:24px;font-weight:800;color:var(--c-white);letter-spacing:-.02em}
+.page-head-text p{font-size:13px;color:rgba(255,255,255,0.4);margin-top:4px}
+
+.print-btn{
+  background:rgba(77,217,192,0.1);border:1px solid rgba(77,217,192,0.25);
+  color:var(--c-aqua);font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;
+  padding:7px 16px;border-radius:10px;cursor:pointer;transition:all .2s;
+}
+.print-btn:hover{background:rgba(77,217,192,0.2)}
+
+.page{display:none}
+.page.active{display:block}
+
+/* ── KPI row ── */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+.kpi{
+  background:rgba(255,255,255,0.95);border-radius:14px;
+  padding:1rem 1.25rem;border:1px solid var(--border-card);
+  position:relative;overflow:hidden;
+}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 14px 14px}
+.kpi.teal::after{background:linear-gradient(90deg,var(--c-cyan),var(--c-aqua))}
+.kpi.blue::after{background:linear-gradient(90deg,var(--c-blue),var(--c-cyan))}
+.kpi.amber::after{background:linear-gradient(90deg,var(--c-amber),var(--c-coral-lt))}
+.kpi.coral::after{background:linear-gradient(90deg,var(--c-coral),var(--c-coral-lt))}
+.kpi.ok::after{background:var(--c-ok)}
+.kpi.warn::after{background:var(--c-warn)}
+.kpi.danger::after{background:var(--c-danger)}
+.kpi-label{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6B8EA8;margin-bottom:6px}
+.kpi-val{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:500;color:#041832;line-height:1}
+.kpi-sub{font-size:11px;color:#8BAABB;margin-top:5px}
+
+/* ── Cards ── */
+.glass-card{
+  background:rgba(4,24,50,0.55);backdrop-filter:blur(16px);
+  border:1px solid var(--border-dark);border-radius:16px;
+  overflow:hidden;
+}
+.white-card{background:var(--c-white);border-radius:16px;border:1px solid var(--border-card)}
+
+.sec{margin-bottom:1.25rem}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+.sec-title{font-size:13px;font-weight:600;color:var(--c-foam);letter-spacing:.02em}
+
+/* Tag */
+.tag{font-size:11px;font-weight:600;padding:3px 11px;border-radius:20px}
+.tag-ok{background:rgba(29,191,138,0.15);color:#4DD9C0}
+.tag-warn{background:rgba(232,160,32,0.15);color:#F5A623}
+.tag-over{background:rgba(232,64,64,0.15);color:#FF9B7A}
+
+/* ── Table ── */
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{
+  font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:#8BAABB;padding:.75rem 1rem;
+  background:rgba(4,24,50,0.04);border-bottom:1px solid rgba(11,106,160,0.12);
+  text-align:left;
+}
+tbody td{padding:.8rem 1rem;border-bottom:1px solid rgba(11,106,160,0.08);vertical-align:middle;color:#041832}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(23,176,200,0.03)}
+
+.loc-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;padding:4px 12px;
+  background:rgba(11,106,160,0.08);border-radius:20px;color:#041832;
+}
+.loc-num{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;color:#041832}
+.pct-txt{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;min-width:36px;text-align:right}
+
+.bar-track{height:6px;background:rgba(11,106,160,0.1);border-radius:4px;overflow:hidden;min-width:70px}
+.bar-fill{height:100%;border-radius:4px;transition:width .5s cubic-bezier(.4,0,.2,1),background .3s}
+
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+.badge-ok{background:#DCFFF4;color:#0A7A52}
+.badge-warn{background:#FFF3DC;color:#8A5C0A}
+.badge-over{background:#FFE0E0;color:#8A1A1A}
+
+/* ── Time slots ── */
+.slot-grid{display:grid;gap:8px}
+.slot-row{display:grid;grid-template-columns:110px repeat(3,1fr) 80px;gap:8px;align-items:center}
+.slot-loc{font-size:12px;font-weight:600;color:rgba(255,255,255,0.7);padding:.3rem .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-cell{
+  padding:8px 6px;border-radius:8px;text-align:center;
+  font-size:11px;font-weight:600;border:1px solid;
+  transition:all .25s;
+}
+.slot-open{background:rgba(29,191,138,0.18);border-color:rgba(77,217,192,0.35);color:var(--c-aqua)}
+.slot-partial{background:rgba(232,160,32,0.15);border-color:rgba(245,166,35,0.3);color:#F5A623}
+.slot-full{background:rgba(232,64,64,0.12);border-color:rgba(255,107,71,0.25);color:#FF9B7A}
+.slot-rest{background:rgba(4,24,50,0.35);border-color:rgba(255,255,255,0.05);color:rgba(255,255,255,0.2);font-size:10px;font-weight:400}
+.slot-header{display:grid;grid-template-columns:110px repeat(3,1fr) 80px;gap:8px;margin-bottom:4px}
+.slot-h-cell{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(168,240,228,0.4);text-align:center;padding:.2rem}
+
+/* Coral health meter */
+.health-bar{display:flex;height:12px;border-radius:8px;overflow:hidden;gap:2px;margin:.5rem 0}
+.health-seg{flex:1;border-radius:3px;transition:background .4s}
+
+/* ── Alerts ── */
+.alert-list{display:flex;flex-direction:column;gap:8px}
+.alert{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:.75rem 1rem;border-radius:12px;font-size:13px;line-height:1.5;
+  border:1px solid;
+}
+.a-ok{background:#E8FFF5;border-color:#9FE1CB;color:#064633}
+.a-warn{background:#FFF8E6;border-color:#FAC775;color:#6B3A00}
+.a-over{background:#FFF0F0;border-color:#F7C1C1;color:#6B0A0A}
+.a-info{background:#EEF6FF;border-color:#B5D4F4;color:#042C53}
+.a-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+
+/* ── Chart ── */
+.chart-wrap{background:var(--c-white);border-radius:16px;border:1px solid var(--border-card);padding:1.25rem}
+.chart-legend{display:flex;gap:14px;margin-top:10px;font-size:12px;color:#8BAABB;flex-wrap:wrap}
+.ld{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:middle}
+
+/* ── Rotation ── */
+.rot-wrap{background:rgba(4,24,50,0.55);backdrop-filter:blur(16px);border:1px solid var(--border-dark);border-radius:16px;padding:1.25rem}
+.rot-hdr{display:grid;gap:4px;margin-bottom:4px}
+.rot-grid{display:flex;flex-direction:column;gap:4px}
+.rot-row{display:grid;gap:4px}
+.rot-lbl{font-size:11px;font-weight:600;color:rgba(255,255,255,0.55);padding:.3rem .4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rot-cell{height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.rc-open{background:rgba(23,176,200,0.2);border:1px solid rgba(77,217,192,0.3);color:var(--c-aqua)}
+.rc-rest{background:rgba(4,24,50,0.4);border:1px solid rgba(255,255,255,0.05);color:rgba(255,255,255,0.2);font-size:10px;font-weight:400}
+.rc-today{background:rgba(77,217,192,0.3);border:1px solid var(--c-aqua);color:#fff;box-shadow:0 0 0 2px rgba(77,217,192,0.18)}
+
+/* ── Formula page ── */
+.f-card{background:var(--c-white);border-radius:14px;border:1px solid var(--border-card);padding:1.5rem;margin-bottom:.875rem}
+.f-title{font-size:13px;font-weight:700;color:#041832;margin-bottom:.875rem;display:flex;align-items:center;gap:8px}
+.f-box{
+  background:rgba(4,56,96,0.06);border-radius:8px;padding:.875rem 1.1rem;
+  font-family:'JetBrains Mono',monospace;font-size:14px;color:#063860;
+  border-left:3px solid var(--c-cyan);margin-bottom:.75rem;
+}
+.f-def{font-size:13px;color:#4B6B7A;line-height:1.9}
+.f-def strong{color:#041832;font-weight:700}
+.f-steps{counter-reset:step}
+.f-step{counter-increment:step;display:flex;gap:12px;margin-bottom:.875rem}
+.f-step::before{content:counter(step);width:24px;height:24px;background:rgba(11,106,160,0.1);color:var(--c-blue);font-size:12px;font-weight:700;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.f-step-txt{font-size:13px;color:#4B6B7A;line-height:1.7}
+.f-step-txt strong{color:#041832;font-weight:600}
+
+/* ── Coral health status ── */
+.health-card{
+  background:rgba(4,24,50,0.55);backdrop-filter:blur(16px);
+  border:1px solid var(--border-dark);border-radius:16px;padding:1.25rem;
+}
+.health-title{font-size:12px;font-weight:600;color:var(--c-foam);margin-bottom:.75rem;letter-spacing:.02em}
+.health-item{margin-bottom:.875rem}
+.health-item:last-child{margin-bottom:0}
+.health-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem}
+.health-name{font-size:12px;color:rgba(255,255,255,0.65)}
+.health-score{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500}
+.h-track{height:8px;background:rgba(77,217,192,0.1);border-radius:4px;overflow:hidden}
+.h-fill{height:100%;border-radius:4px;transition:width .5s,background .4s}
+
+/* Grid helpers */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:.875rem}
+
+@media print{
+  .sidebar{display:none}
+  .layout{grid-template-columns:1fr}
+  body,body::before{background:white!important}
+  .page{display:block!important}
+  .glass-card{background:white!important;border:1px solid #ddd!important}
+  .page-head-text h2,.page-head-text p,.sec-title{color:#000!important}
+}
+</style>
+</head>
+<body>
+<div class="ripple-bg"><span></span><span></span><span></span></div>
+<div class="layout">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">🤿</div>
+    <h1>SimSnorkel Karimunjawa</h1>
+    <p class="brand-sub">Daya Dukung Wisata Snorkeling</p>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-label">Halaman</div>
+    <button class="nav-btn active" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">📊</span> Dashboard
+    </button>
+    <button class="nav-btn" onclick="showPage('kuota',this)">
+      <span class="nav-icon">🗂</span> Kuota & Slot Waktu
+    </button>
+    <button class="nav-btn" onclick="showPage('rotasi',this)">
+      <span class="nav-icon">🔄</span> Jadwal Rotasi
+    </button>
+    <button class="nav-btn" onclick="showPage('grafik',this)">
+      <span class="nav-icon">📈</span> Grafik Analisis
+    </button>
+    <button class="nav-btn" onclick="showPage('terumbu',this)">
+      <span class="nav-icon">🐠</span> Kondisi Terumbu
+    </button>
+    <button class="nav-btn" onclick="showPage('formula',this)">
+      <span class="nav-icon">📐</span> Rumus DDK
+    </button>
+  </div>
+
+  <div class="params-section">
+    <div class="params-title">Parameter Snorkeling</div>
+
+    <div class="param-item">
+      <div class="param-head">
+        <span class="param-name">Jam operasional</span>
+        <span class="param-chip" id="v-op">8 jam</span>
+      </div>
+      <input type="range" id="s-op" min="4" max="10" step="1" value="8" oninput="recalc()">
+      <div class="param-hint">Buka 07:00 — tutup sesuai jam</div>
+    </div>
+
+    <div class="param-item">
+      <div class="param-head">
+        <span class="param-name">Durasi per sesi</span>
+        <span class="param-chip" id="v-dur">3 jam</span>
+      </div>
+      <input type="range" id="s-dur" min="1" max="5" step="0.5" value="3" oninput="recalc()">
+      <div class="param-hint">Termasuk briefing & persiapan</div>
+    </div>
+
+    <div class="param-item">
+      <div class="param-head">
+        <span class="param-name">Snorkeler hari ini</span>
+        <span class="param-chip" id="v-vis">200</span>
+      </div>
+      <input type="range" id="s-vis" min="20" max="500" step="10" value="200" oninput="recalc()">
+    </div>
+
+    <div class="param-item">
+      <div class="param-head">
+        <span class="param-name">Ruang per orang (m²)</span>
+        <span class="param-chip" id="v-bpp">100 m²</span>
+      </div>
+      <input type="range" id="s-bpp" min="50" max="200" step="10" value="100" oninput="recalc()">
+      <div class="param-hint">Standar: 100 m² (snorkeling)</div>
+    </div>
+
+    <div class="param-item">
+      <div class="param-head">
+        <span class="param-name">Koefisien musim</span>
+        <span class="param-chip" id="v-sea">100%</span>
+      </div>
+      <input type="range" id="s-sea" min="40" max="100" step="5" value="100" oninput="recalc()">
+      <div class="param-hint">Turunkan saat ombak/hujan tinggi</div>
+    </div>
+
+    <div class="param-item">
+      <div class="param-head"><span class="param-name">Hari simulasi</span><span class="param-chip" id="v-day">Senin</span></div>
+      <input type="range" id="s-day" min="0" max="6" step="1" value="0" oninput="recalc()">
+    </div>
+
+    <div style="margin-top:.5rem">
+      <div class="param-name" style="margin-bottom:.5rem">Kondisi perairan</div>
+      <div class="cond-row">
+        <button class="cond-btn on" id="btn-vis" onclick="toggleCond('vis')">Visibilitas baik</button>
+        <button class="cond-btn on" id="btn-cur" onclick="toggleCond('cur')">Arus tenang</button>
+        <button class="cond-btn on" id="btn-wav" onclick="toggleCond('wav')">Gelombang rendah</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-foot">
+    Rumus DDK: Cifuentes (1992)<br>
+    TN Karimunjawa · Kab. Jepara · Jateng<br>
+    B = 100 m²/orang · Snorkeling
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h2>Dashboard Snorkeling</h2>
+        <p>Monitor daya dukung dan kuota snorkeling secara real-time</p>
+      </div>
+      <button class="print-btn" onclick="window.print()">🖨 Cetak Laporan</button>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi teal">
+        <div class="kpi-label">Total DDK</div>
+        <div class="kpi-val" id="m-ddk">—</div>
+        <div class="kpi-sub">snorkeler / hari</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-label">Snorkeler Masuk</div>
+        <div class="kpi-val" id="m-vis">—</div>
+        <div class="kpi-sub">hari ini</div>
+      </div>
+      <div class="kpi amber">
+        <div class="kpi-label">% Pemanfaatan</div>
+        <div class="kpi-val" id="m-pct">—</div>
+        <div class="kpi-sub">dari kapasitas maks.</div>
+      </div>
+      <div class="kpi" id="kpi4">
+        <div class="kpi-label">Status Kawasan</div>
+        <div style="margin-top:8px" id="m-status-badge">—</div>
+        <div class="kpi-sub" id="m-status-sub">—</div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="sec">
+        <div class="sec-head"><div class="sec-title">Status per Lokasi Snorkeling</div></div>
+        <div class="white-card">
+          <table>
+            <thead><tr><th>Lokasi</th><th>DDK</th><th>Beban</th><th>Status</th></tr></thead>
+            <tbody id="tbl-mini"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-head"><div class="sec-title">Notifikasi Operasional</div></div>
+        <div class="alert-list" id="alerts"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">Beban vs Kapasitas — Ringkasan</div></div>
+      <div class="chart-wrap">
+        <div style="position:relative;height:220px">
+          <canvas id="chartDash" role="img" aria-label="Grafik beban vs kapasitas snorkeling per lokasi">Grafik beban vs kapasitas per lokasi snorkeling.</canvas>
+        </div>
+        <div class="chart-legend">
+          <span><span class="ld" style="background:#17B0C8"></span>Kapasitas DDK</span>
+          <span><span class="ld" style="background:#4DD9C0"></span>Beban normal</span>
+          <span><span class="ld" style="background:#F5A623"></span>Mendekati batas</span>
+          <span><span class="ld" style="background:#E84040"></span>Overkapasitas</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KUOTA & SLOT -->
+  <div id="page-kuota" class="page">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h2>Kuota & Slot Waktu</h2>
+        <p>Alokasi kuota harian dan sesi waktu snorkeling per lokasi</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">Detail kuota per lokasi</div></div>
+      <div class="white-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Lokasi</th>
+              <th>Luas (m²)</th>
+              <th>Faktor Rf</th>
+              <th>DDK/hari</th>
+              <th>Kuota ditetapkan</th>
+              <th>Beban aktual</th>
+              <th>% Terpakai</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-full"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head">
+        <div class="sec-title">Slot waktu snorkeling harian</div>
+        <div class="tag tag-ok">3 sesi/hari</div>
+      </div>
+      <div class="glass-card" style="padding:1.25rem">
+        <div class="slot-header">
+          <div></div>
+          <div class="slot-h-cell">Sesi 1<br><span style="font-size:9px;opacity:.6">07:00–10:00</span></div>
+          <div class="slot-h-cell">Sesi 2<br><span style="font-size:9px;opacity:.6">10:30–13:30</span></div>
+          <div class="slot-h-cell">Sesi 3<br><span style="font-size:9px;opacity:.6">14:00–17:00</span></div>
+          <div class="slot-h-cell">Hari ini</div>
+        </div>
+        <div class="slot-grid" id="slot-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROTASI -->
+  <div id="page-rotasi" class="page">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h2>Jadwal Rotasi Lokasi</h2>
+        <p>Setiap titik snorkeling mendapat hari istirahat agar terumbu karang pulih</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head">
+        <div class="sec-title">Kalender rotasi — 7 hari</div>
+        <div class="tag tag-ok" id="rot-today-tag">Hari ini: Senin</div>
+      </div>
+      <div class="rot-wrap">
+        <div id="rot-hdr" class="rot-hdr"></div>
+        <div id="rot-grid" class="rot-grid"></div>
+      </div>
+    </div>
+
+    <div class="g2" style="margin-top:1.25rem">
+      <div class="glass-card" style="padding:1.25rem">
+        <div class="sec-title" style="margin-bottom:.75rem">Prinsip rotasi snorkeling</div>
+        <p style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.9">
+          Setiap lokasi snorkeling mendapat <strong style="color:var(--c-aqua)">1–2 hari istirahat per minggu</strong>. Pada hari istirahat, tidak ada aktivitas snorkeling yang diizinkan. Terumbu karang yang sering diinjak-injak membutuhkan waktu tanpa gangguan untuk memulihkan polip dan struktur karangnya.
+        </p>
+      </div>
+      <div class="glass-card" style="padding:1.25rem">
+        <div class="sec-title" style="margin-bottom:.75rem">Penyesuaian musim</div>
+        <p style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.9">
+          Saat <strong style="color:var(--c-amber)">koefisien musim diturunkan</strong> (musim barat/ombak tinggi), DDK berkurang otomatis. Lokasi dengan arus kuat — seperti Gosong Cemara — disarankan tutup lebih awal atau pindah ke hari istirahat tambahan demi keselamatan snorkeler.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRAFIK -->
+  <div id="page-grafik" class="page">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h2>Grafik Analisis</h2>
+        <p>Visualisasi beban, kapasitas, dan distribusi snorkeling</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="chart-wrap">
+        <div class="sec-title" style="color:#041832;margin-bottom:.875rem">Beban aktual vs kapasitas DDK per lokasi</div>
+        <div style="position:relative;height:280px">
+          <canvas id="chartFull" role="img" aria-label="Bar chart lengkap beban vs kapasitas snorkeling">Grafik lengkap beban vs kapasitas per lokasi snorkeling.</canvas>
+        </div>
+        <div class="chart-legend" style="color:#8BAABB">
+          <span><span class="ld" style="background:#17B0C8"></span>Kapasitas DDK</span>
+          <span><span class="ld" style="background:#4DD9C0"></span>Beban aktual</span>
+          <span><span class="ld" style="background:#E84040"></span>Overkapasitas</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="sec">
+        <div class="chart-wrap">
+          <div class="sec-title" style="color:#041832;margin-bottom:.875rem">Distribusi snorkeler per lokasi</div>
+          <div style="position:relative;height:240px">
+            <canvas id="chartPie" role="img" aria-label="Pie chart distribusi snorkeler">Distribusi snorkeler per lokasi.</canvas>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="chart-wrap">
+          <div class="sec-title" style="color:#041832;margin-bottom:.875rem">Persentase pemanfaatan (%) per lokasi</div>
+          <div style="position:relative;height:240px">
+            <canvas id="chartLoad" role="img" aria-label="Bar chart persentase pemanfaatan per lokasi">Persentase pemanfaatan kapasitas per lokasi.</canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KONDISI TERUMBU -->
+  <div id="page-terumbu" class="page">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h2>Kondisi Terumbu Karang</h2>
+        <p>Estimasi dampak tekanan wisata terhadap kesehatan ekosistem terumbu</p>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div>
+        <div class="sec">
+          <div class="sec-head"><div class="sec-title">Indeks kesehatan terumbu per lokasi</div></div>
+          <div class="health-card" id="health-card"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-head"><div class="sec-title">Faktor penurunan kondisi</div></div>
+          <div class="glass-card" style="padding:1.25rem">
+            <div id="cond-factors" style="font-size:13px;color:rgba(255,255,255,0.65);line-height:2"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-head"><div class="sec-title">Panduan tekanan ekologis</div></div>
+        <div class="glass-card" style="padding:1.25rem">
+          <div style="margin-bottom:1rem">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:6px">
+              <span>Aman</span><span>Waspada</span><span>Kritis</span>
+            </div>
+            <div style="height:10px;background:linear-gradient(90deg,#1DBF8A 0%,#F5A623 60%,#E84040 100%);border-radius:6px"></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px">
+              <span>0%</span><span>75%</span><span>100%</span>
+            </div>
+          </div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.9">
+            <div style="margin-bottom:.75rem"><strong style="color:var(--c-aqua)">0–75% kapasitas</strong> — Kondisi aman. Terumbu dalam kondisi baik, tutupan karang keras terjaga di atas 50%.</div>
+            <div style="margin-bottom:.75rem"><strong style="color:#F5A623">75–100% kapasitas</strong> — Waspada. Risiko sentuhan kaki snorkeler ke karang meningkat. Perlu pendampingan pemandu ekstra.</div>
+            <div><strong style="color:#FF9B7A">100%+ kapasitas</strong> — Kritis. Kerusakan karang fisik hampir pasti terjadi. Tutup lokasi dan alihkan snorkeler segera.</div>
+          </div>
+        </div>
+
+        <div class="sec" style="margin-top:1rem">
+          <div class="sec-head"><div class="sec-title">Rekomendasi tindakan</div></div>
+          <div class="alert-list" id="terumbu-alerts"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORMULA -->
+  <div id="page-formula" class="page">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h2>Rumus DDK Snorkeling</h2>
+        <p>Metodologi dan dasar perhitungan daya dukung kawasan wisata snorkeling</p>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div>
+        <div class="f-card">
+          <div class="f-title">📐 Rumus utama — Cifuentes (1992)</div>
+          <div class="f-box">DDK = (A ÷ B) × Rf</div>
+          <div class="f-def">
+            <strong>DDK</strong> = Daya Dukung Kawasan (orang/hari)<br>
+            <strong>A</strong> = Luas area snorkeling tersedia (m²)<br>
+            <strong>B</strong> = Ruang per snorkeler (m²/orang)<br>
+            <strong>Rf</strong> = Faktor rotasi harian
+          </div>
+        </div>
+
+        <div class="f-card">
+          <div class="f-title">🔄 Faktor rotasi (Rf)</div>
+          <div class="f-box">Rf = Waktu operasional ÷ Durasi per sesi</div>
+          <div class="f-def">
+            Rf menunjukkan berapa kali sebuah lokasi bisa dipakai dalam satu hari secara bergantian.<br><br>
+            Contoh: 8 jam operasional ÷ 3 jam per sesi = <strong>Rf 2,67</strong> (sekitar 2–3 kelompok)
+          </div>
+        </div>
+
+        <div class="f-card">
+          <div class="f-title">📏 Standar ruang snorkeling</div>
+          <div class="f-box">B = 100 m² per snorkeler</div>
+          <div class="f-def">
+            Standar ini berdasarkan kebutuhan ruang gerak aman agar tidak saling bertabrakan dan tidak menginjak terumbu karang. Beberapa referensi menyarankan 50–150 m² tergantung kondisi terumbu dan visibilitas air.
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="f-card">
+          <div class="f-title">📝 Langkah perhitungan</div>
+          <div class="f-steps">
+            <div class="f-step"><div class="f-step-txt"><strong>Tentukan luas area (A)</strong><br>Ukur luas zona snorkeling yang aman menggunakan GPS atau peta kawasan.</div></div>
+            <div class="f-step"><div class="f-step-txt"><strong>Tetapkan ruang per orang (B)</strong><br>Gunakan standar 100 m²/orang untuk snorkeling biasa, atau sesuaikan dengan kondisi terumbu.</div></div>
+            <div class="f-step"><div class="f-step-txt"><strong>Hitung faktor rotasi (Rf)</strong><br>Bagi waktu operasional harian dengan durasi rata-rata per sesi snorkeling.</div></div>
+            <div class="f-step"><div class="f-step-txt"><strong>Hitung DDK</strong><br>DDK = (A ÷ B) × Rf. Ini adalah jumlah maksimum snorkeler per hari.</div></div>
+            <div class="f-step"><div class="f-step-txt"><strong>Tetapkan kuota</strong><br>Kuota operasional = 75–80% DDK (buffer safety margin untuk kelestarian).</div></div>
+          </div>
+        </div>
+
+        <div class="f-card">
+          <div class="f-title">📚 Referensi</div>
+          <div class="f-def" style="line-height:2">
+            • Cifuentes, M. (1992). <em>Determinación de Capacidad de Carga Turística.</em> CATIE.<br>
+            • Widhiatmoko et al. (2020). Potensi ekosistem terumbu karang untuk ekowisata di Sintok, TN Karimunjawa.<br>
+            • BTNKJ (2014). Data kawasan dan ekosistem TN Karimunjawa.<br>
+            • UGM Press (2019). Kajian Pengelolaan Pesisir Berbasis Ekowisata di Kepulauan Karimunjawa.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+const DAYS=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+const DAYS_S=['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+
+const LOCS=[
+  {name:'Menjangan Kecil', emoji:'🐠', area:18000, desc:'Zona snorkeling terluas, terumbu kondisi baik–sangat baik', share:0.30, restDays:[6]},
+  {name:'Cemara Besar',    emoji:'🌊', area:12000, desc:'Keanekaragaman tinggi, tutupan karang 60–80%',            share:0.22, restDays:[0]},
+  {name:'Gosong Cemara',   emoji:'🐚', area:8000,  desc:'Gosong karang dangkal, ideal pemula',                    share:0.18, restDays:[2]},
+  {name:'Menjangan Besar', emoji:'🦀', area:10000, desc:'Kombinasi terumbu & padang lamun',                       share:0.18, restDays:[4]},
+  {name:'Pulau Tengah',    emoji:'🐙', area:7000,  desc:'Spot tersembunyi, ikan karang beragam',                  share:0.12, restDays:[5]},
+];
+
+const CONDS={vis:true, cur:true, wav:true};
+
+let cDash=null, cFull=null, cPie=null, cLoad=null;
+
+function toggleCond(k){
+  CONDS[k]=!CONDS[k];
+  document.getElementById('btn-'+k).classList.toggle('on',CONDS[k]);
+  recalc();
+}
+
+function condFactor(){
+  let f=1;
+  if(!CONDS.vis) f*=0.8;
+  if(!CONDS.cur) f*=0.85;
+  if(!CONDS.wav) f*=0.75;
+  return f;
+}
+
+function calcDDK(loc, op, dur, bpp, sea){
+  const Rf=op/dur;
+  return Math.round((loc.area/bpp)*Rf*sea*condFactor());
+}
+
+function barColor(pct){
+  if(pct<=75)  return '#4DD9C0';
+  if(pct<=100) return '#F5A623';
+  return '#E84040';
+}
+
+function statusInfo(pct){
+  if(pct<=75)  return{cls:'badge-ok',  label:'Normal',         pill:'ok'};
+  if(pct<=100) return{cls:'badge-warn',label:'Mendekati batas',pill:'warn'};
+  return            {cls:'badge-over', label:'Overkapasitas',  pill:'danger'};
+}
+
+function healthScore(pct){
+  if(pct<=50)  return{score:95-pct*0.1,  color:'#1DBF8A'};
+  if(pct<=75)  return{score:90-pct*0.3,  color:'#4DD9C0'};
+  if(pct<=100) return{score:80-pct*0.4,  color:'#F5A623'};
+  return            {score:Math.max(20,60-pct*0.5), color:'#E84040'};
+}
+
+function recalc(){
+  const op  = parseFloat(document.getElementById('s-op').value);
+  const dur = parseFloat(document.getElementById('s-dur').value);
+  const vis = parseInt(document.getElementById('s-vis').value);
+  const bpp = parseInt(document.getElementById('s-bpp').value);
+  const sea = parseInt(document.getElementById('s-sea').value)/100;
+  const day = parseInt(document.getElementById('s-day').value);
+
+  document.getElementById('v-op').textContent  = op+' jam';
+  document.getElementById('v-dur').textContent = dur+' jam';
+  document.getElementById('v-vis').textContent = vis.toLocaleString('id-ID');
+  document.getElementById('v-bpp').textContent = bpp+' m²';
+  document.getElementById('v-sea').textContent = Math.round(sea*100)+'%';
+  document.getElementById('v-day').textContent = DAYS[day];
+
+  const ddks   = LOCS.map(l=>calcDDK(l,op,dur,bpp,sea));
+  const total  = ddks.reduce((a,b)=>a+b,0);
+  const pctAll = Math.round((vis/total)*100);
+
+  const actuals = LOCS.map((l,i)=>({
+    actual: Math.round(l.share*vis),
+    ddk:    ddks[i],
+    quota:  Math.min(Math.round(l.share*total*0.8), ddks[i]),
+    pct:    0,
+    isRest: l.restDays.includes(day)
+  }));
+  actuals.forEach(a=>{ a.pct=Math.round((a.actual/a.ddk)*100); });
+
+  // KPIs
+  document.getElementById('m-ddk').textContent = total.toLocaleString('id-ID');
+  document.getElementById('m-vis').textContent = vis.toLocaleString('id-ID');
+  document.getElementById('m-pct').textContent = pctAll+'%';
+
+  const kpi4=document.getElementById('kpi4');
+  kpi4.className='kpi';
+  const sb=document.getElementById('m-status-badge');
+  const ss=document.getElementById('m-status-sub');
+  const overAny=actuals.some(a=>a.pct>100&&!a.isRest);
+  const warnAny=actuals.some(a=>a.pct>75&&a.pct<=100);
+  if(overAny){
+    sb.innerHTML=`<span style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#8A1A1A;background:#FFE0E0;padding:4px 12px;border-radius:20px"><span style="width:6px;height:6px;border-radius:50%;background:#E84040;display:inline-block"></span>Overkapasitas</span>`;
+    ss.textContent='Hentikan check-in segera';kpi4.classList.add('danger');
+  } else if(warnAny){
+    sb.innerHTML=`<span style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#6B3A00;background:#FFF3DC;padding:4px 12px;border-radius:20px"><span style="width:6px;height:6px;border-radius:50%;background:#E8A020;display:inline-block"></span>Waspada</span>`;
+    ss.textContent='Mendekati batas kapasitas';kpi4.classList.add('warn');
+  } else {
+    sb.innerHTML=`<span style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#0A7A52;background:#DCFFF4;padding:4px 12px;border-radius:20px"><span style="width:6px;height:6px;border-radius:50%;background:#1DBF8A;display:inline-block"></span>Normal</span>`;
+    ss.textContent='Semua lokasi aman';kpi4.classList.add('ok');
+  }
+
+  // Alerts
+  const aDiv=document.getElementById('alerts');
+  const tDiv=document.getElementById('terumbu-alerts');
+  let alist=[];
+  if(!CONDS.vis) alist.push({t:'info',msg:'<strong>Visibilitas buruk</strong> — Batasi jarak snorkeling maksimum 50 m dari kapal, wajib buddy system.'});
+  if(!CONDS.cur) alist.push({t:'warn',msg:'<strong>Arus kuat</strong> — Gosong Cemara dan Pulau Tengah perlu closed sementara. Relokasi ke Menjangan Kecil.'});
+  if(!CONDS.wav) alist.push({t:'warn',msg:'<strong>Gelombang tinggi</strong> — Kurangi kapasitas 25%. Prioritaskan snorkeler berpengalaman.'});
+  actuals.forEach((a,i)=>{
+    const loc=LOCS[i];
+    if(a.isRest) alist.push({t:'info',msg:`<strong>${loc.emoji} ${loc.name}</strong>: Hari istirahat — lokasi tutup untuk pemulihan terumbu karang.`});
+    else if(a.pct>100) alist.push({t:'over',msg:`<strong>${loc.emoji} ${loc.name}</strong>: Overkapasitas! ${a.actual} snorkeler, DDK hanya ${a.ddk}. Tutup lokasi dan alihkan ke Menjangan Besar atau Pulau Tengah.`});
+    else if(a.pct>75) alist.push({t:'warn',msg:`<strong>${loc.emoji} ${loc.name}</strong>: ${a.pct}% kapasitas terpakai. Tambah pendamping snorkeling dan ingatkan aturan no-touch karang.`});
+  });
+  if(alist.length===0) alist.push({t:'ok',msg:'Semua lokasi snorkeling beroperasi optimal. Kondisi perairan baik — lanjutkan pemantauan berkala.'});
+
+  const aHtml=alist.map(a=>`<div class="alert a-${a.t==='over'?'over':a.t==='warn'?'warn':a.t==='info'?'info':'ok'}">
+    <span class="a-icon">${a.t==='over'?'⚠':a.t==='warn'?'!':a.t==='info'?'ℹ':'✓'}</span>
+    <span>${a.msg}</span></div>`).join('');
+  aDiv.innerHTML=aHtml;
+  tDiv.innerHTML=aHtml;
+
+  // Mini table
+  document.getElementById('tbl-mini').innerHTML=actuals.map((a,i)=>{
+    const l=LOCS[i]; const st=statusInfo(a.pct);
+    if(a.isRest) return `<tr><td><div class="loc-pill">${l.emoji} ${l.name}</div></td><td><span class="badge" style="background:#EEF6FF;color:#185FA5">Istirahat</span></td><td>—</td><td><span class="badge" style="background:#EEF6FF;color:#185FA5">Tutup</span></td></tr>`;
+    return `<tr>
+      <td><div class="loc-pill">${l.emoji} ${l.name}</div></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500">${a.ddk}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:7px">
+          <div class="bar-track" style="width:70px"><div class="bar-fill" style="width:${Math.min(a.pct,100)}%;background:${barColor(a.pct)}"></div></div>
+          <span class="pct-txt" style="color:${barColor(a.pct)}">${a.pct}%</span>
+        </div>
+      </td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+    </tr>`;
+  }).join('');
+
+  // Full table
+  const Rf=(op/dur).toFixed(2);
+  document.getElementById('tbl-full').innerHTML=actuals.map((a,i)=>{
+    const l=LOCS[i]; const st=statusInfo(a.pct);
+    if(a.isRest) return `<tr style="opacity:.5"><td><div style="font-weight:600;font-size:13px">${l.emoji} ${l.name}</div><div style="font-size:11px;color:#8BAABB">${l.desc}</div></td>
+      <td>${l.area.toLocaleString('id-ID')}</td><td>${Rf}</td><td>${a.ddk}</td>
+      <td colspan="3" style="color:#8BAABB;font-style:italic">Hari istirahat — tutup operasi</td>
+      <td><span class="badge" style="background:#EEF6FF;color:#185FA5">Istirahat</span></td></tr>`;
+    return `<tr>
+      <td><div style="font-weight:600;font-size:13px">${l.emoji} ${l.name}</div><div style="font-size:11px;color:#8BAABB">${l.desc}</div></td>
+      <td>${l.area.toLocaleString('id-ID')}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${Rf}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-weight:600">${a.ddk}</td>
+      <td class="loc-num">${a.quota}</td>
+      <td class="loc-num">${a.actual}</td>
+      <td><div style="display:flex;align-items:center;gap:7px">
+        <div class="bar-track" style="width:80px"><div class="bar-fill" style="width:${Math.min(a.pct,100)}%;background:${barColor(a.pct)}"></div></div>
+        <span class="pct-txt" style="color:${barColor(a.pct)}">${a.pct}%</span>
+      </div></td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+    </tr>`;
+  }).join('');
+
+  // Slot grid
+  const sGrid=document.getElementById('slot-grid');
+  const perSlot=3;
+  sGrid.innerHTML=actuals.map((a,i)=>{
+    const l=LOCS[i];
+    if(a.isRest) return `<div class="slot-row">
+      <div class="slot-loc">${l.emoji} ${l.name}</div>
+      <div class="slot-cell slot-rest" style="grid-column:span 3">Hari Istirahat</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.25);text-align:center">—</div>
+    </div>`;
+    const qPerSlot=Math.floor(a.quota/perSlot);
+    const slotLoad=Math.floor((a.actual/perSlot));
+    const cells=[0,1,2].map(si=>{
+      const lPct=Math.round((slotLoad/qPerSlot)*100);
+      let cls='slot-open',lbl='Tersedia';
+      if(lPct>100){cls='slot-full';lbl='Penuh';}
+      else if(lPct>70){cls='slot-partial';lbl='~'+Math.min(lPct,100)+'%';}
+      return `<div class="slot-cell ${cls}">${lbl}<br><span style="font-size:10px;opacity:.7">${qPerSlot} org/sesi</span></div>`;
+    }).join('');
+    return `<div class="slot-row"><div class="slot-loc">${l.emoji} ${l.name}</div>${cells}
+      <div style="font-size:11px;color:rgba(255,255,255,0.35);text-align:center">${a.actual}/${a.quota}</div>
+    </div>`;
+  }).join('');
+
+  // Rotation
+  document.getElementById('rot-today-tag').textContent='Hari ini: '+DAYS[day];
+  const rHdr=document.getElementById('rot-hdr');
+  rHdr.style.gridTemplateColumns='110px repeat(7,1fr)';
+  rHdr.innerHTML='<div></div>'+DAYS_S.map((d,di)=>`<div style="text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;color:${di===day?'rgba(77,217,192,0.9)':'rgba(168,240,228,0.35)'};padding:.3rem">${d}</div>`).join('');
+  const rGrid=document.getElementById('rot-grid');
+  rGrid.innerHTML=LOCS.map((loc,li)=>{
+    const cols='110px repeat(7,1fr)';
+    const cells=DAYS_S.map((_,di)=>{
+      const isRest=loc.restDays.includes(di);
+      const isToday=di===day;
+      let cls=isRest?'rc-rest':(isToday?'rc-today':'rc-open');
+      const txt=isRest?'Istirahat':(isToday?'BUKA':'Buka');
+      return `<div class="rot-cell ${cls}">${txt}</div>`;
+    }).join('');
+    return `<div class="rot-row" style="grid-template-columns:${cols}"><div class="rot-lbl">${loc.emoji} ${loc.name}</div>${cells}</div>`;
+  }).join('');
+
+  // Health card
+  const hCard=document.getElementById('health-card');
+  hCard.innerHTML=`<div class="health-title">Estimasi indeks kesehatan terumbu karang</div>`+
+    actuals.map((a,i)=>{
+      const l=LOCS[i];
+      if(a.isRest){
+        return `<div class="health-item">
+          <div class="health-row"><span class="health-name">${l.emoji} ${l.name}</span><span class="health-score" style="color:#17B0C8">Pemulihan</span></div>
+          <div class="h-track"><div class="h-fill" style="width:85%;background:#17B0C8"></div></div>
+        </div>`;
+      }
+      const h=healthScore(a.pct);
+      return `<div class="health-item">
+        <div class="health-row"><span class="health-name">${l.emoji} ${l.name}</span><span class="health-score" style="color:${h.color}">${Math.round(h.score)}/100</span></div>
+        <div class="h-track"><div class="h-fill" style="width:${Math.round(h.score)}%;background:${h.color}"></div></div>
+      </div>`;
+    }).join('');
+
+  // Condition factors
+  document.getElementById('cond-factors').innerHTML=
+    `<div>• <strong style="color:${CONDS.vis?'#4DD9C0':'#FF9B7A'}">Visibilitas:</strong> ${CONDS.vis?'Baik — tidak ada pengurangan DDK':'Buruk — DDK berkurang 20%'}</div>
+     <div>• <strong style="color:${CONDS.cur?'#4DD9C0':'#F5A623'}">Arus:</strong> ${CONDS.cur?'Tenang — kondisi ideal snorkeling':'Kuat — DDK berkurang 15%, beberapa lokasi perlu tutup'}</div>
+     <div>• <strong style="color:${CONDS.wav?'#4DD9C0':'#F5A623'}">Gelombang:</strong> ${CONDS.wav?'Rendah — semua lokasi beroperasi normal':'Tinggi — DDK berkurang 25%, prioritas snorkeler berpengalaman'}</div>
+     <div style="margin-top:.5rem">• <strong style="color:#A8F0E4">Faktor kombinasi:</strong> ${(condFactor()*100).toFixed(0)}% dari DDK teoritis</div>`;
+
+  // Charts
+  const lbl=LOCS.map(l=>l.name.length>13?l.name.slice(0,12)+'…':l.name);
+  const kap=actuals.map(a=>a.ddk);
+  const akt=actuals.map(a=>a.isRest?0:a.actual);
+  const aktC=actuals.map(a=>a.pct>100?'#E84040':a.pct>75?'#F5A623':'#4DD9C0');
+  const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:11},autoSkip:false,maxRotation:30,color:'#6B8EA8'},grid:{display:false},border:{display:false}},
+            y:{ticks:{font:{size:11},color:'#6B8EA8'},grid:{color:'rgba(11,106,160,0.08)'},border:{display:false}}}};
+
+  if(!cDash){
+    cDash=new Chart(document.getElementById('chartDash'),{type:'bar',
+      data:{labels:lbl,datasets:[{label:'DDK',data:kap,backgroundColor:'#17B0C8',borderRadius:5,barPercentage:.8},{label:'Aktual',data:akt,backgroundColor:aktC,borderRadius:5,barPercentage:.8}]},
+      options:base});
+  } else {
+    cDash.data.datasets[0].data=kap;cDash.data.datasets[1].data=akt;cDash.data.datasets[1].backgroundColor=aktC;cDash.update('none');
+  }
+  if(!cFull){
+    cFull=new Chart(document.getElementById('chartFull'),{type:'bar',
+      data:{labels:lbl,datasets:[{label:'DDK',data:kap,backgroundColor:'#17B0C8',borderRadius:5,barPercentage:.8},{label:'Aktual',data:akt,backgroundColor:aktC,borderRadius:5,barPercentage:.8}]},
+      options:{...base,scales:{...base.scales,y:{...base.scales.y,title:{display:true,text:'Jumlah Snorkeler',color:'#8BAABB',font:{size:11}}}}}});
+  } else {
+    cFull.data.datasets[0].data=kap;cFull.data.datasets[1].data=akt;cFull.data.datasets[1].backgroundColor=aktC;cFull.update('none');
+  }
+
+  const pieColors=['#17B0C8','#4DD9C0','#F5A623','#0B6AA0','#A8F0E4'];
+  if(!cPie){
+    cPie=new Chart(document.getElementById('chartPie'),{type:'doughnut',
+      data:{labels:LOCS.map(l=>l.name),datasets:[{data:akt,backgroundColor:pieColors,borderWidth:2,borderColor:'#fff'}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+        plugins:{legend:{position:'right',labels:{font:{size:11,family:"'Outfit'"},color:'#041832',padding:10,usePointStyle:true}}}}});
+  } else {cPie.data.datasets[0].data=akt;cPie.update('none');}
+
+  const pctArr=actuals.map(a=>a.isRest?0:a.pct);
+  const pctColors=pctArr.map(p=>p>100?'#E84040':p>75?'#F5A623':'#4DD9C0');
+  if(!cLoad){
+    cLoad=new Chart(document.getElementById('chartLoad'),{type:'bar',
+      data:{labels:lbl,datasets:[{label:'% Pemanfaatan',data:pctArr,backgroundColor:pctColors,borderRadius:5}]},
+      options:{...base,indexAxis:'y',
+        scales:{y:{ticks:{font:{size:10},color:'#8BAABB'},grid:{display:false},border:{display:false}},
+                x:{ticks:{font:{size:10},callback:v=>v+'%',color:'#8BAABB'},grid:{color:'rgba(11,106,160,0.08)'},border:{display:false},max:120}},
+        plugins:{legend:{display:false},annotation:{annotations:{line1:{type:'line',xMin:100,xMax:100,borderColor:'#E84040',borderWidth:1,borderDash:[4,4]}}}}}});
+  } else {cLoad.data.datasets[0].data=pctArr;cLoad.data.datasets[0].backgroundColor=pctColors;cLoad.update('none');}
+}
+
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+recalc();
+</script>
+</body>
+</html>
